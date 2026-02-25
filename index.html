@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Word Sort - 영단어 분류 게임</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0f0f1a;
+  --surface: #1a1a2e;
+  --surface2: #16213e;
+  --accent: #e94560;
+  --accent2: #0f3460;
+  --accent3: #533483;
+  --gold: #f5c518;
+  --text: #e0e0e0;
+  --text-dim: #888;
+  --card-h: 44px;
+  --radius: 14px;
+}
+
+body {
+  font-family: 'Noto Sans', 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── SCREEN SYSTEM ── */
+.screen { display:none; position:fixed; inset:0; overflow-y:auto; }
+.screen.active { display:flex; flex-direction:column; }
+
+/* ── START SCREEN ── */
+#start-screen {
+  background: radial-gradient(ellipse at 30% 20%, #1a0533 0%, #0f0f1a 60%);
+  align-items: center; justify-content: center; gap: 32px;
+  padding: 40px 24px;
+  text-align: center;
+}
+.logo-wrap { position: relative; }
+.logo-title {
+  font-size: clamp(40px, 10vw, 72px);
+  font-weight: 900;
+  letter-spacing: -2px;
+  background: linear-gradient(135deg, #e94560, #f5c518, #4fc3f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+.logo-sub {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: var(--text-dim);
+  letter-spacing: 4px;
+  margin-top: 8px;
+}
+.stars {
+  font-size: 24px;
+  letter-spacing: 4px;
+  animation: twinkle 2s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from{opacity:.4} to{opacity:1} }
+
+.level-select h2 {
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.level-buttons { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+.level-btn {
+  padding: 14px 24px;
+  border-radius: 50px;
+  border: 2px solid transparent;
+  font-family: 'Noto Sans', 'Noto Sans KR', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 120px;
+}
+.level-btn.grade3 { background: linear-gradient(135deg,#4fc3f7,#1e88e5); color:#fff; }
+.level-btn.grade4 { background: linear-gradient(135deg,#66bb6a,#2e7d32); color:#fff; }
+.level-btn.grade5 { background: linear-gradient(135deg,#ffa726,#e65100); color:#fff; }
+.level-btn.grade6 { background: linear-gradient(135deg,#e94560,#7b0026); color:#fff; }
+.level-btn:hover { transform:scale(1.06); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+.level-grade { display: block; font-size: 18px; }
+.level-label { display: block; font-size: 11px; opacity: 0.85; margin-top: 2px; font-family:'Noto Sans KR',sans-serif; }
+.level-desc { font-size:11px; color:var(--text-dim); margin-top:4px; font-family:'Noto Sans KR',sans-serif; }
+
+/* ── GAME SCREEN ── */
+#game-screen {
+  background: var(--bg);
+}
+.game-header {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px 12px;
+  gap: 12px;
+  background: var(--surface);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  position: sticky; top: 0; z-index: 50;
+}
+.back-btn {
+  background: none; border: none; color: var(--text-dim);
+  font-size: 22px; cursor:pointer; padding: 4px 8px;
+  border-radius: 8px; transition:background 0.15s;
+}
+.back-btn:hover { background:rgba(255,255,255,0.08); }
+.header-info { flex:1; }
+.header-level {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.header-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  font-family: 'Noto Sans', sans-serif;
+}
+.header-title-ko {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.progress-wrap { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+.score-display {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--gold);
+}
+.progress-bar-bg {
+  width: 80px; height: 6px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 3px; overflow:hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
+  border-radius: 3px;
+  transition: width 0.4s ease;
+}
+
+/* CATEGORIES AREA */
+.categories-area {
+  padding: 16px 16px 8px;
+}
+.category-slot {
+  margin-bottom: 12px;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.category-header {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cat-eng {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  font-family: 'Noto Sans', sans-serif;
+}
+.cat-kor {
+  font-size: 11px;
+  opacity: 0.7;
+  font-family: 'Noto Sans KR', sans-serif;
+  margin-top: 2px;
+}
+.cat-count {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.7;
+  font-family: 'Noto Sans', sans-serif;
+}
+.category-cards {
+  min-height: var(--card-h);
+  padding: 8px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  transition: background 0.2s;
+}
+.category-cards.drop-over {
+  background: rgba(255,255,255,0.08);
+}
+
+/* WORD CARDS */
+.word-card {
+  height: var(--card-h);
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--surface2);
+  border: 2px solid rgba(255,255,255,0.1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  position: relative;
+  min-width: 72px;
+  touch-action: none;
+}
+.word-card:active { cursor: grabbing; }
+.word-card.dragging {
+  opacity: 0.6;
+  transform: scale(0.95);
+  z-index: 1000;
+}
+.word-card.placed-correct {
+  border-color: #4caf50;
+  background: rgba(76,175,80,0.15);
+}
+.word-card.placed-wrong {
+  border-color: var(--accent);
+  animation: shake 0.4s ease;
+}
+@keyframes shake {
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(4px)}
+}
+.word-card.hint-glow {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(245,197,24,0.4);
+}
+.card-eng {
+  font-family: 'Noto Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.card-kor { display: none; }
+
+/* WORD POOL */
+.pool-area {
+  padding: 12px 16px 80px;
+}
+.pool-label {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  font-family: 'Noto Sans', sans-serif;
+}
+#word-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 100px;
+}
+
+/* FOOTER CONTROLS */
+.game-footer {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: linear-gradient(to top, var(--bg) 60%, transparent);
+  padding: 12px 16px 20px;
+  display: flex;
+  gap: 10px;
+  z-index: 50;
+}
+.ctrl-btn {
+  flex: 1;
+  height: 48px;
+  border-radius: 50px;
+  border: none;
+  font-family: 'Noto Sans', 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.ctrl-btn.hint-btn {
+  background: rgba(245,197,24,0.15);
+  color: var(--gold);
+  border: 1.5px solid rgba(245,197,24,0.3);
+}
+.ctrl-btn.hint-btn:hover { background: rgba(245,197,24,0.25); }
+.ctrl-btn.shuffle-btn {
+  background: rgba(79,195,247,0.12);
+  color: #4fc3f7;
+  border: 1.5px solid rgba(79,195,247,0.25);
+}
+.ctrl-btn.check-btn {
+  background: linear-gradient(135deg, var(--accent), #c0392b);
+  color: #fff;
+  flex: 2;
+}
+.ctrl-btn.check-btn:hover { transform:scale(1.02); box-shadow:0 6px 20px rgba(233,69,96,0.4); }
+.ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; transform:none !important; }
+
+/* ── RESULT SCREEN ── */
+#result-screen {
+  background: radial-gradient(ellipse at 50% 0%, #1a0533 0%, var(--bg) 70%);
+  align-items: center; justify-content: center;
+  gap: 28px; padding: 40px 24px; text-align: center;
+}
+.result-emoji { font-size: 72px; animation: pop 0.5s cubic-bezier(0.36,0.07,0.19,0.97); }
+@keyframes pop { 0%{transform:scale(0)} 80%{transform:scale(1.2)} 100%{transform:scale(1)} }
+.result-title {
+  font-size: clamp(28px,8vw,48px);
+  font-weight: 900;
+  background: linear-gradient(135deg, #f5c518, #e94560);
+  -webkit-background-clip: text; -webkit-text-fill-color:transparent;
+  background-clip: text;
+}
+.result-stats {
+  display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;
+}
+.stat-box {
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 16px 24px;
+  min-width: 100px;
+}
+.stat-num { font-size: 32px; font-weight: 900; color: var(--gold); }
+.stat-label {
+  font-size: 11px; color: var(--text-dim); margin-top: 4px;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.result-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.res-btn {
+  padding: 14px 28px;
+  border-radius: 50px;
+  border: none;
+  font-family: 'Noto Sans', 'Noto Sans KR', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.res-btn.primary { background: linear-gradient(135deg, var(--accent), #c0392b); color:#fff; }
+.res-btn.secondary {
+  background: rgba(255,255,255,0.08);
+  color: var(--text);
+  border: 1.5px solid rgba(255,255,255,0.15);
+}
+.res-btn:hover { transform: scale(1.04); }
+
+/* AUDIO */
+.audio-flash {
+  position: fixed; top: 50%; left:50%;
+  transform: translate(-50%,-50%) scale(0);
+  background: rgba(76,175,80,0.9);
+  border-radius: 50%; width: 80px; height: 80px;
+  display: flex; align-items:center; justify-content:center;
+  font-size: 36px; pointer-events: none; z-index: 9999;
+  transition: transform 0.15s;
+}
+.audio-flash.show { transform: translate(-50%,-50%) scale(1); }
+.audio-flash.hide { transform: translate(-50%,-50%) scale(0); }
+
+/* CATEGORY COLORS */
+.cat-0 .category-header { background: linear-gradient(135deg,#1a3a5c,#0d1f3c); }
+.cat-0 .category-cards { background: rgba(26,58,92,0.3); }
+.cat-1 .category-header { background: linear-gradient(135deg,#1a3a2c,#0d1f18); }
+.cat-1 .category-cards { background: rgba(26,58,44,0.3); }
+.cat-2 .category-header { background: linear-gradient(135deg,#3a1a2c,#1f0d18); }
+.cat-2 .category-cards { background: rgba(58,26,44,0.3); }
+.cat-3 .category-header { background: linear-gradient(135deg,#3a2a1a,#1f180d); }
+.cat-3 .category-cards { background: rgba(58,42,26,0.3); }
+.cat-4 .category-header { background: linear-gradient(135deg,#1a1a3a,#0d0d1f); }
+.cat-4 .category-cards { background: rgba(26,26,58,0.3); }
+
+/* COMPLETED CAT */
+.category-slot.completed .category-header { opacity: 0.6; }
+.category-slot.completed .category-cards { opacity: 0.5; }
+.complete-badge {
+  font-size: 18px;
+  animation: pop 0.3s ease;
+}
+</style>
+</head>
+<body>
+
+<!-- ── START SCREEN ── -->
+<div id="start-screen" class="screen active">
+  <div class="logo-wrap">
+    <div class="stars">✦ ✦ ✦</div>
+    <div class="logo-title">WORD<br>SORT</div>
+    <div class="logo-sub">영단어 분류 게임</div>
+  </div>
+
+  <div class="level-select">
+    <h2>학년을 선택하세요</h2>
+    <div class="level-buttons">
+      <button class="level-btn grade3" onclick="startGame(3)">
+        <span class="level-grade">3학년</span>
+        <span class="level-label">Grade 3</span>
+      </button>
+      <button class="level-btn grade4" onclick="startGame(4)">
+        <span class="level-grade">4학년</span>
+        <span class="level-label">Grade 4</span>
+      </button>
+      <button class="level-btn grade5" onclick="startGame(5)">
+        <span class="level-grade">5학년</span>
+        <span class="level-label">Grade 5</span>
+      </button>
+      <button class="level-btn grade6" onclick="startGame(6)">
+        <span class="level-grade">6학년</span>
+        <span class="level-label">Grade 6</span>
+      </button>
+    </div>
+    <div class="level-desc">레벨이 올라갈수록 더 어려운 단어!</div>
+  </div>
+</div>
+
+<!-- ── GAME SCREEN ── -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <div class="header-info">
+      <div class="header-level" id="header-level">GRADE 3</div>
+      <div class="header-title" id="header-cat-eng">Animals</div>
+      <div class="header-title-ko" id="header-cat-ko">동물</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="score-display" id="score-display">0</div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="categories-area" id="categories-area"></div>
+
+  <div class="pool-area">
+    <div class="pool-label">WORD POOL · 단어 풀</div>
+    <div id="word-pool"></div>
+  </div>
+
+  <div class="game-footer">
+    <button class="ctrl-btn hint-btn" id="hint-btn" onclick="useHint()">💡 힌트</button>
+    <button class="ctrl-btn shuffle-btn" onclick="shufflePool()">🔀 섞기</button>
+    <button class="ctrl-btn check-btn" onclick="checkAnswers()">✓ 확인</button>
+  </div>
+</div>
+
+<!-- ── RESULT SCREEN ── -->
+<div id="result-screen" class="screen">
+  <div class="result-emoji" id="result-emoji">🎉</div>
+  <div class="result-title" id="result-title">완벽!</div>
+  <div class="result-stats">
+    <div class="stat-box">
+      <div class="stat-num" id="res-score">0</div>
+      <div class="stat-label">점수</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" id="res-correct">0</div>
+      <div class="stat-label">정답</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" id="res-time">0s</div>
+      <div class="stat-label">시간</div>
+    </div>
+  </div>
+  <div class="result-buttons">
+    <button class="res-btn primary" id="next-level-btn" onclick="nextLevel()">다음 레벨 →</button>
+    <button class="res-btn secondary" onclick="goHome()">처음으로</button>
+  </div>
+</div>
+
+<div class="audio-flash" id="audio-flash">🔊</div>
+
+<script>
+// ══════════════════════════════════════════
+//  WORD DATABASE  (eng, kor, audioUrl, grade, category)
+// ══════════════════════════════════════════
+const WORDS = [
+  // ── ANIMALS 동물 ──
+  {eng:"dog",     kor:"개",      cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/dog.ogg"},
+  {eng:"cat",     kor:"고양이",  cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/cat.ogg"},
+  {eng:"horse",   kor:"말",      cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/horse.ogg"},
+  {eng:"tiger",   kor:"호랑이",  cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/tiger.ogg"},
+  {eng:"lion",    kor:"사자",    cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/lion.ogg"},
+  {eng:"monkey",  kor:"원숭이",  cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/monkey.ogg"},
+  {eng:"sheep",   kor:"양",      cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sheep.ogg"},
+  {eng:"duck",    kor:"오리",    cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/duck.ogg"},
+  {eng:"bird",    kor:"새",      cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/bird.ogg"},
+  {eng:"fish",    kor:"물고기",  cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/fish.ogg"},
+  {eng:"cow",     kor:"암소",    cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/cow.ogg"},
+  {eng:"hen",     kor:"암탉",    cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hen.ogg"},
+  {eng:"pig",     kor:"돼지",    cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/pig.ogg"},
+  {eng:"bear",    kor:"곰",      cat:"Animals",     catKo:"동물",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/bear.ogg"},
+  {eng:"chicken", kor:"닭",      cat:"Animals",     catKo:"동물",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/chicken.ogg"},
+  {eng:"dolphin", kor:"돌고래",  cat:"Animals",     catKo:"동물",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/dolphin.ogg"},
+  {eng:"animal",  kor:"동물",    cat:"Animals",     catKo:"동물",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/animal.ogg"},
+
+  // ── FAMILY 가족 ──
+  {eng:"daddy",   kor:"아빠",    cat:"Family",      catKo:"가족",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/daddy.ogg"},
+  {eng:"mother",  kor:"어머니",  cat:"Family",      catKo:"가족",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/mother.ogg"},
+  {eng:"sister",  kor:"자매",    cat:"Family",      catKo:"가족",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sister.ogg"},
+  {eng:"mommy",   kor:"엄마",    cat:"Family",      catKo:"가족",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/mommy.ogg"},
+  {eng:"father",  kor:"아버지",  cat:"Family",      catKo:"가족",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/father.ogg"},
+  {eng:"brother", kor:"형제",    cat:"Family",      catKo:"가족",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/brother.ogg"},
+  {eng:"baby",    kor:"아기",    cat:"Family",      catKo:"가족",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/baby.ogg"},
+  {eng:"cousin",  kor:"사촌",    cat:"Family",      catKo:"가족",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/cousin.ogg"},
+  {eng:"daughter",kor:"딸",      cat:"Family",      catKo:"가족",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/daughter.ogg"},
+  {eng:"son",     kor:"아들",    cat:"Family",      catKo:"가족",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/son.ogg"},
+  {eng:"grandmother",kor:"할머니",cat:"Family",     catKo:"가족",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/grandmother.ogg"},
+  {eng:"uncle",   kor:"삼촌",    cat:"Family",      catKo:"가족",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/uncle.ogg"},
+  {eng:"aunt",    kor:"이모/고모",cat:"Family",     catKo:"가족",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/aunt.ogg"},
+  {eng:"family",  kor:"가족",    cat:"Family",      catKo:"가족",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/family.ogg"},
+  {eng:"child",   kor:"어린이",  cat:"Family",      catKo:"가족",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/child.ogg"},
+  {eng:"parent",  kor:"부모",    cat:"Family",      catKo:"가족",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/parent.ogg"},
+
+  // ── COLORS 색깔 ──
+  {eng:"pink",    kor:"분홍",    cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/pink.ogg"},
+  {eng:"blue",    kor:"파란",    cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/blue.ogg"},
+  {eng:"black",   kor:"검은색",  cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/black.ogg"},
+  {eng:"brown",   kor:"갈색",    cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/brown.ogg"},
+  {eng:"green",   kor:"녹색",    cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/green.ogg"},
+  {eng:"yellow",  kor:"노란색",  cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/yellow.ogg"},
+  {eng:"red",     kor:"빨강",    cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/red.ogg"},
+  {eng:"white",   kor:"하얀색",  cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/white.ogg"},
+  {eng:"gray",    kor:"회색",    cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/gray.ogg"},
+  {eng:"orange",  kor:"오렌지색",cat:"Colors",      catKo:"색깔",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/orange.ogg"},
+  {eng:"color",   kor:"색깔",    cat:"Colors",      catKo:"색깔",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/color.ogg"},
+  {eng:"silver",  kor:"은색",    cat:"Colors",      catKo:"색깔",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/silver.ogg"},
+  {eng:"gold",    kor:"금색",    cat:"Colors",      catKo:"색깔",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/gold.ogg"},
+
+  // ── WEATHER 날씨 ──
+  {eng:"rain",    kor:"비",      cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/rain.ogg"},
+  {eng:"snow",    kor:"눈",      cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/snow.ogg"},
+  {eng:"wind",    kor:"바람",    cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/wind.ogg"},
+  {eng:"cloud",   kor:"구름",    cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/cloud.ogg"},
+  {eng:"cold",    kor:"추운",    cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/cold.ogg"},
+  {eng:"cool",    kor:"시원한",  cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/cool.ogg"},
+  {eng:"warm",    kor:"따뜻한",  cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/warm.ogg"},
+  {eng:"hot",     kor:"뜨거운",  cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hot.ogg"},
+  {eng:"sun",     kor:"태양",    cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sun.ogg"},
+  {eng:"sky",     kor:"하늘",    cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sky.ogg"},
+  {eng:"fine",    kor:"맑은",    cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/fine.ogg"},
+  {eng:"shower",  kor:"소나기",  cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/shower.ogg"},
+  {eng:"dark",    kor:"어두운",  cat:"Weather",     catKo:"날씨",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/dark.ogg"},
+  {eng:"weather", kor:"날씨",    cat:"Weather",     catKo:"날씨",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/weather.ogg"},
+  {eng:"rainbow", kor:"무지개",  cat:"Weather",     catKo:"날씨",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/rainbow.ogg"},
+  {eng:"storm",   kor:"폭풍우",  cat:"Weather",     catKo:"날씨",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/storm.ogg"},
+
+  // ── FOOD & DRINKS 음식 & 음료 ──
+  {eng:"water",   kor:"물",      cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/water.ogg"},
+  {eng:"butter",  kor:"버터",    cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/butter.ogg"},
+  {eng:"cheese",  kor:"치즈",    cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/cheese.ogg"},
+  {eng:"juice",   kor:"주스",    cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/juice.ogg"},
+  {eng:"rice",    kor:"쌀/밥",   cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/rice.ogg"},
+  {eng:"milk",    kor:"우유",    cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/milk.ogg"},
+  {eng:"potato",  kor:"감자",    cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/potato.ogg"},
+  {eng:"bread",   kor:"빵",      cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/bread.ogg"},
+  {eng:"tomato",  kor:"토마토",  cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/tomato.ogg"},
+  {eng:"tea",     kor:"차",      cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/tea.ogg"},
+  {eng:"apple",   kor:"사과",    cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/apple.ogg"},
+  {eng:"banana",  kor:"바나나",  cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/banana.ogg"},
+  {eng:"orange",  kor:"오렌지",  cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/orange.ogg"},
+  {eng:"grape",   kor:"포도",    cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/grape.ogg"},
+  {eng:"pear",    kor:"배",      cat:"Food & Drinks",catKo:"음식·음료",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/pear.ogg"},
+  {eng:"egg",     kor:"계란",    cat:"Food & Drinks",catKo:"음식·음료",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/egg.ogg"},
+  {eng:"cake",    kor:"케이크",  cat:"Food & Drinks",catKo:"음식·음료",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/cake.ogg"},
+  {eng:"candy",   kor:"사탕",    cat:"Food & Drinks",catKo:"음식·음료",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/candy.ogg"},
+  {eng:"salad",   kor:"샐러드",  cat:"Food & Drinks",catKo:"음식·음료",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/salad.ogg"},
+  {eng:"coffee",  kor:"커피",    cat:"Food & Drinks",catKo:"음식·음료",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/coffee.ogg"},
+  {eng:"strawberry",kor:"딸기",  cat:"Food & Drinks",catKo:"음식·음료",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/strawberry.ogg"},
+  {eng:"food",    kor:"음식",    cat:"Food & Drinks",catKo:"음식·음료",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/food.ogg"},
+  {eng:"melon",   kor:"멜론",    cat:"Food & Drinks",catKo:"음식·음료",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/melon.ogg"},
+  {eng:"hamburger",kor:"햄버거", cat:"Food & Drinks",catKo:"음식·음료",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/hamburger.ogg"},
+  {eng:"soup",    kor:"수프",    cat:"Food & Drinks",catKo:"음식·음료",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/soup.ogg"},
+  {eng:"meat",    kor:"고기",    cat:"Food & Drinks",catKo:"음식·음료",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/meat.ogg"},
+  {eng:"salt",    kor:"소금",    cat:"Food & Drinks",catKo:"음식·음료",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/salt.ogg"},
+  {eng:"sugar",   kor:"설탕",    cat:"Food & Drinks",catKo:"음식·음료",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/sugar.ogg"},
+  {eng:"oil",     kor:"기름",    cat:"Food & Drinks",catKo:"음식·음료",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/oil.ogg"},
+
+  // ── BODY 신체 ──
+  {eng:"lip",     kor:"입술",    cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/lip.ogg"},
+  {eng:"shoulder",kor:"어깨",    cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/shoulder.ogg"},
+  {eng:"foot",    kor:"발",      cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/foot.ogg"},
+  {eng:"head",    kor:"머리",    cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/head.ogg"},
+  {eng:"nose",    kor:"코",      cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/nose.ogg"},
+  {eng:"face",    kor:"얼굴",    cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/face.ogg"},
+  {eng:"mouth",   kor:"입",      cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/mouth.ogg"},
+  {eng:"leg",     kor:"다리",    cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/leg.ogg"},
+  {eng:"finger",  kor:"손가락",  cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/finger.ogg"},
+  {eng:"eye",     kor:"눈",      cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/eye.ogg"},
+  {eng:"hair",    kor:"머리카락",cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hair.ogg"},
+  {eng:"hand",    kor:"손",      cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hand.ogg"},
+  {eng:"ear",     kor:"귀",      cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/ear.ogg"},
+  {eng:"neck",    kor:"목",      cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/neck.ogg"},
+  {eng:"arm",     kor:"팔",      cat:"Body",        catKo:"신체",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/arm.ogg"},
+  {eng:"tooth",   kor:"이",      cat:"Body",        catKo:"신체",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/tooth.ogg"},
+  {eng:"body",    kor:"몸",      cat:"Body",        catKo:"신체",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/body.ogg"},
+  {eng:"knee",    kor:"무릎",    cat:"Body",        catKo:"신체",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/knee.ogg"},
+
+  // ── CLOTHES 옷 ──
+  {eng:"shirt",   kor:"셔츠",    cat:"Clothes",     catKo:"옷",      grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/shirt.ogg"},
+  {eng:"skirt",   kor:"치마",    cat:"Clothes",     catKo:"옷",      grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/skirt.ogg"},
+  {eng:"sock",    kor:"양말",    cat:"Clothes",     catKo:"옷",      grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sock.ogg"},
+  {eng:"shoe",    kor:"구두",    cat:"Clothes",     catKo:"옷",      grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/shoe.ogg"},
+  {eng:"dress",   kor:"드레스",  cat:"Clothes",     catKo:"옷",      grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/dress.ogg"},
+  {eng:"pants",   kor:"바지",    cat:"Clothes",     catKo:"옷",      grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/pants.ogg"},
+  {eng:"clothes", kor:"옷",      cat:"Clothes",     catKo:"옷",      grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/clothes.ogg"},
+  {eng:"sweater", kor:"스웨터",  cat:"Clothes",     catKo:"옷",      grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sweater.ogg"},
+  {eng:"coat",    kor:"코트",    cat:"Clothes",     catKo:"옷",      grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/coat.ogg"},
+  {eng:"glove",   kor:"장갑",    cat:"Clothes",     catKo:"옷",      grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/glove.ogg"},
+  {eng:"cap",     kor:"모자",    cat:"Clothes",     catKo:"옷",      grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/cap.ogg"},
+  {eng:"hat",     kor:"모자",    cat:"Clothes",     catKo:"옷",      grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hat.ogg"},
+  {eng:"pocket",  kor:"주머니",  cat:"Clothes",     catKo:"옷",      grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/pocket.ogg"},
+
+  // ── TRANSPORT 교통수단 ──
+  {eng:"bus",     kor:"버스",    cat:"Transport",   catKo:"교통",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/bus.ogg"},
+  {eng:"ship",    kor:"배",      cat:"Transport",   catKo:"교통",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/ship.ogg"},
+  {eng:"subway",  kor:"지하철",  cat:"Transport",   catKo:"교통",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/subway.ogg"},
+  {eng:"car",     kor:"자동차",  cat:"Transport",   catKo:"교통",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/car.ogg"},
+  {eng:"plane",   kor:"비행기",  cat:"Transport",   catKo:"교통",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/plane.ogg"},
+  {eng:"bicycle", kor:"자전거",  cat:"Transport",   catKo:"교통",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/bicycle.ogg"},
+  {eng:"train",   kor:"기차",    cat:"Transport",   catKo:"교통",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/train.ogg"},
+  {eng:"truck",   kor:"화물차",  cat:"Transport",   catKo:"교통",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/truck.ogg"},
+  {eng:"taxi",    kor:"택시",    cat:"Transport",   catKo:"교통",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/taxi.ogg"},
+  {eng:"boat",    kor:"배",      cat:"Transport",   catKo:"교통",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/boat.ogg"},
+  {eng:"rocket",  kor:"로켓",    cat:"Transport",   catKo:"교통",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/rocket.ogg"},
+
+  // ── NATURE 자연 ──
+  {eng:"river",   kor:"강",      cat:"Nature",      catKo:"자연",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/river.ogg"},
+  {eng:"lake",    kor:"호수",    cat:"Nature",      catKo:"자연",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/lake.ogg"},
+  {eng:"mountain",kor:"산",      cat:"Nature",      catKo:"자연",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/mountain.ogg"},
+  {eng:"sea",     kor:"바다",    cat:"Nature",      catKo:"자연",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sea.ogg"},
+  {eng:"tree",    kor:"나무",    cat:"Nature",      catKo:"자연",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/tree.ogg"},
+  {eng:"star",    kor:"별",      cat:"Nature",      catKo:"자연",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/star.ogg"},
+  {eng:"moon",    kor:"달",      cat:"Nature",      catKo:"자연",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/moon.ogg"},
+  {eng:"flower",  kor:"꽃",      cat:"Nature",      catKo:"자연",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/flower.ogg"},
+  {eng:"leaf",    kor:"잎",      cat:"Nature",      catKo:"자연",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/leaf.ogg"},
+  {eng:"rose",    kor:"장미",    cat:"Nature",      catKo:"자연",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/rose.ogg"},
+  {eng:"earth",   kor:"지구",    cat:"Nature",      catKo:"자연",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/earth.ogg"},
+  {eng:"beach",   kor:"해변",    cat:"Nature",      catKo:"자연",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/beach.ogg"},
+  {eng:"plant",   kor:"식물",    cat:"Nature",      catKo:"자연",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/plant.ogg"},
+  {eng:"land",    kor:"땅",      cat:"Nature",      catKo:"자연",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/land.ogg"},
+  {eng:"sand",    kor:"모래",    cat:"Nature",      catKo:"자연",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sand.ogg"},
+  {eng:"grass",   kor:"풀/잔디", cat:"Nature",      catKo:"자연",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/grass.ogg"},
+  {eng:"rock",    kor:"바위",    cat:"Nature",      catKo:"자연",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/rock.ogg"},
+  {eng:"jungle",  kor:"밀림",    cat:"Nature",      catKo:"자연",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/jungle.ogg"},
+  {eng:"farm",    kor:"농장",    cat:"Nature",      catKo:"자연",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/farm.ogg"},
+
+  // ── SCHOOL 학교 ──
+  {eng:"desk",    kor:"책상",    cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/desk.ogg"},
+  {eng:"chalk",   kor:"분필",    cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/chalk.ogg"},
+  {eng:"book",    kor:"책",      cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/book.ogg"},
+  {eng:"pencil",  kor:"연필",    cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/pencil.ogg"},
+  {eng:"ruler",   kor:"자",      cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/ruler.ogg"},
+  {eng:"eraser",  kor:"지우개",  cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/eraser.ogg"},
+  {eng:"school",  kor:"학교",    cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/school.ogg"},
+  {eng:"class",   kor:"학급",    cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/class.ogg"},
+  {eng:"student", kor:"학생",    cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/student.ogg"},
+  {eng:"paper",   kor:"종이",    cat:"School",      catKo:"학교",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/paper.ogg"},
+  {eng:"crayon",  kor:"크레용",  cat:"School",      catKo:"학교",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/crayon.ogg"},
+  {eng:"pen",     kor:"펜",      cat:"School",      catKo:"학교",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/pen.ogg"},
+  {eng:"test",    kor:"시험",    cat:"School",      catKo:"학교",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/test.ogg"},
+  {eng:"library", kor:"도서관",  cat:"School",      catKo:"학교",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/library.ogg"},
+  {eng:"lesson",  kor:"수업",    cat:"School",      catKo:"학교",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/lesson.ogg"},
+  {eng:"dictionary",kor:"사전",  cat:"School",      catKo:"학교",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/dictionary.ogg"},
+
+  // ── SPORTS 스포츠 ──
+  {eng:"soccer",  kor:"축구",    cat:"Sports",      catKo:"스포츠",  grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/soccer.ogg"},
+  {eng:"tennis",  kor:"테니스",  cat:"Sports",      catKo:"스포츠",  grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/tennis.ogg"},
+  {eng:"skate",   kor:"스케이트",cat:"Sports",      catKo:"스포츠",  grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/skate.ogg"},
+  {eng:"sport",   kor:"운동경기",cat:"Sports",      catKo:"스포츠",  grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sport.ogg"},
+  {eng:"swim",    kor:"수영",    cat:"Sports",      catKo:"스포츠",  grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/swim.ogg"},
+  {eng:"dance",   kor:"춤추다",  cat:"Sports",      catKo:"스포츠",  grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/dance.ogg"},
+  {eng:"hiking",  kor:"하이킹",  cat:"Sports",      catKo:"스포츠",  grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hiking.ogg"},
+  {eng:"ball",    kor:"공",      cat:"Sports",      catKo:"스포츠",  grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/ball.ogg"},
+
+  // ── MUSIC 음악 ──
+  {eng:"music",   kor:"음악",    cat:"Music",       catKo:"음악",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/music.ogg"},
+  {eng:"piano",   kor:"피아노",  cat:"Music",       catKo:"음악",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/piano.ogg"},
+  {eng:"drum",    kor:"북",      cat:"Music",       catKo:"음악",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/drum.ogg"},
+  {eng:"violin",  kor:"바이올린",cat:"Music",       catKo:"음악",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/violin.ogg"},
+  {eng:"guitar",  kor:"기타",    cat:"Music",       catKo:"음악",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/guitar.ogg"},
+  {eng:"song",    kor:"노래",    cat:"Music",       catKo:"음악",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/song.ogg"},
+  {eng:"sound",   kor:"소리",    cat:"Music",       catKo:"음악",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sound.ogg"},
+
+  // ── SEASONS 계절 ──
+  {eng:"spring",  kor:"봄",      cat:"Seasons",     catKo:"계절",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/spring.ogg"},
+  {eng:"summer",  kor:"여름",    cat:"Seasons",     catKo:"계절",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/summer.ogg"},
+  {eng:"autumn",  kor:"가을",    cat:"Seasons",     catKo:"계절",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/autumn.ogg"},
+  {eng:"winter",  kor:"겨울",    cat:"Seasons",     catKo:"계절",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/winter.ogg"},
+  {eng:"fall",    kor:"가을",    cat:"Seasons",     catKo:"계절",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/fall.ogg"},
+  {eng:"season",  kor:"계절",    cat:"Seasons",     catKo:"계절",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/season.ogg"},
+  {eng:"today",   kor:"오늘",    cat:"Time & Days", catKo:"시간·요일",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/today.ogg"},
+  {eng:"morning", kor:"아침",    cat:"Time & Days", catKo:"시간·요일",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/morning.ogg"},
+  {eng:"evening", kor:"저녁",    cat:"Time & Days", catKo:"시간·요일",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/evening.ogg"},
+  {eng:"night",   kor:"밤",      cat:"Time & Days", catKo:"시간·요일",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/night.ogg"},
+  {eng:"afternoon",kor:"오후",   cat:"Time & Days", catKo:"시간·요일",grade:3,url:"https://argame3.blob.core.windows.net/learning-resources/audios/afternoon.ogg"},
+  {eng:"week",    kor:"한 주",   cat:"Time & Days", catKo:"시간·요일",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/week.ogg"},
+  {eng:"month",   kor:"달/개월", cat:"Time & Days", catKo:"시간·요일",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/month.ogg"},
+  {eng:"year",    kor:"해/1년",  cat:"Time & Days", catKo:"시간·요일",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/year.ogg"},
+  {eng:"hour",    kor:"시간",    cat:"Time & Days", catKo:"시간·요일",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/hour.ogg"},
+  {eng:"day",     kor:"낮/하루", cat:"Time & Days", catKo:"시간·요일",grade:4,url:"https://argame3.blob.core.windows.net/learning-resources/audios/day.ogg"},
+  {eng:"yesterday",kor:"어제",   cat:"Time & Days", catKo:"시간·요일",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/yesterday.ogg"},
+  {eng:"tomorrow",kor:"내일",    cat:"Time & Days", catKo:"시간·요일",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/tomorrow.ogg"},
+  {eng:"birthday",kor:"생일",    cat:"Time & Days", catKo:"시간·요일",grade:5,url:"https://argame3.blob.core.windows.net/learning-resources/audios/birthday.ogg"},
+
+  // ── PLACES 장소 ──
+  {eng:"house",   kor:"집",      cat:"Places",      catKo:"장소",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/house.ogg"},
+  {eng:"school",  kor:"학교",    cat:"Places",      catKo:"장소",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/school.ogg"},
+  {eng:"road",    kor:"길",      cat:"Places",      catKo:"장소",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/road.ogg"},
+  {eng:"park",    kor:"공원",    cat:"Places",      catKo:"장소",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/park.ogg"},
+  {eng:"bank",    kor:"은행",    cat:"Places",      catKo:"장소",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/bank.ogg"},
+  {eng:"zoo",     kor:"동물원",  cat:"Places",      catKo:"장소",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/zoo.ogg"},
+  {eng:"hospital",kor:"병원",    cat:"Places",      catKo:"장소",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hospital.ogg"},
+  {eng:"town",    kor:"도시",    cat:"Places",      catKo:"장소",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/town.ogg"},
+  {eng:"city",    kor:"도시",    cat:"Places",      catKo:"장소",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/city.ogg"},
+  {eng:"airport", kor:"공항",    cat:"Places",      catKo:"장소",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/airport.ogg"},
+  {eng:"supermarket",kor:"슈퍼마켓",cat:"Places",   catKo:"장소",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/supermarket.ogg"},
+  {eng:"hotel",   kor:"호텔",    cat:"Places",      catKo:"장소",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hotel.ogg"},
+  {eng:"restaurant",kor:"식당",  cat:"Places",      catKo:"장소",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/restaurant.ogg"},
+  {eng:"market",  kor:"상점",    cat:"Places",      catKo:"장소",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/market.ogg"},
+  {eng:"station", kor:"정거장",  cat:"Places",      catKo:"장소",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/station.ogg"},
+  {eng:"office",  kor:"사무실",  cat:"Places",      catKo:"장소",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/office.ogg"},
+  {eng:"temple",  kor:"절",      cat:"Places",      catKo:"장소",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/temple.ogg"},
+  {eng:"church",  kor:"교회",    cat:"Places",      catKo:"장소",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/church.ogg"},
+  {eng:"village", kor:"마을",    cat:"Places",      catKo:"장소",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/village.ogg"},
+
+  // ── JOBS 직업 ──
+  {eng:"doctor",  kor:"의사",    cat:"Jobs",        catKo:"직업",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/doctor.ogg"},
+  {eng:"nurse",   kor:"간호사",  cat:"Jobs",        catKo:"직업",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/nurse.ogg"},
+  {eng:"police",  kor:"경찰",    cat:"Jobs",        catKo:"직업",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/police.ogg"},
+  {eng:"pilot",   kor:"조종사",  cat:"Jobs",        catKo:"직업",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/pilot.ogg"},
+  {eng:"job",     kor:"직업",    cat:"Jobs",        catKo:"직업",    grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/job.ogg"},
+
+  // ── FEELINGS 감정 ──
+  {eng:"happy",   kor:"행복한",  cat:"Feelings",    catKo:"감정",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/happy.ogg"},
+  {eng:"sad",     kor:"슬픈",    cat:"Feelings",    catKo:"감정",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sad.ogg"},
+  {eng:"angry",   kor:"화난",    cat:"Feelings",    catKo:"감정",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/angry.ogg"},
+  {eng:"glad",    kor:"기쁜",    cat:"Feelings",    catKo:"감정",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/glad.ogg"},
+  {eng:"love",    kor:"사랑",    cat:"Feelings",    catKo:"감정",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/love.ogg"},
+  {eng:"hate",    kor:"미워하다",cat:"Feelings",    catKo:"감정",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hate.ogg"},
+  {eng:"sorry",   kor:"미안한",  cat:"Feelings",    catKo:"감정",    grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/sorry.ogg"},
+  {eng:"afraid",  kor:"두려운",  cat:"Feelings",    catKo:"감정",    grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/afraid.ogg"},
+  {eng:"tired",   kor:"피곤한",  cat:"Feelings",    catKo:"감정",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/tired.ogg"},
+  {eng:"hungry",  kor:"배고픈",  cat:"Feelings",    catKo:"감정",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/hungry.ogg"},
+  {eng:"thirsty", kor:"목마른",  cat:"Feelings",    catKo:"감정",    grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/thirsty.ogg"},
+
+  // ── HOME 집/방 ──
+  {eng:"bed",     kor:"침대",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/bed.ogg"},
+  {eng:"window",  kor:"창문",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/window.ogg"},
+  {eng:"door",    kor:"문",      cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/door.ogg"},
+  {eng:"chair",   kor:"의자",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/chair.ogg"},
+  {eng:"table",   kor:"식탁",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/table.ogg"},
+  {eng:"stove",   kor:"난로",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/stove.ogg"},
+  {eng:"lamp",    kor:"등불",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/lamp.ogg"},
+  {eng:"clock",   kor:"시계",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/clock.ogg"},
+  {eng:"mirror",  kor:"거울",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/mirror.ogg"},
+  {eng:"curtain", kor:"커튼",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/curtain.ogg"},
+  {eng:"floor",   kor:"마루",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/floor.ogg"},
+  {eng:"roof",    kor:"지붕",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/roof.ogg"},
+  {eng:"room",    kor:"방",      cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/room.ogg"},
+  {eng:"box",     kor:"상자",    cat:"Home",        catKo:"집·방",   grade:3, url:"https://argame3.blob.core.windows.net/learning-resources/audios/box.ogg"},
+  {eng:"kitchen", kor:"부엌",    cat:"Home",        catKo:"집·방",   grade:5, url:"https://argame3.blob.core.windows.net/learning-resources/audios/kitchen.ogg"},
+  {eng:"wall",    kor:"벽",      cat:"Home",        catKo:"집·방",   grade:4, url:"https://argame3.blob.core.windows.net/learning-resources/audios/wall.ogg"},
+  {eng:"ceiling", kor:"천장",    cat:"Home",        catKo:"집·방",   grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/ceiling.ogg"},
+  {eng:"candle",  kor:"양초",    cat:"Home",        catKo:"집·방",   grade:6, url:"https://argame3.blob.core.windows.net/learning-resources/audios/candle.ogg"},
+];
+
+// ══════════════════════════════════════════
+//  GAME LOGIC
+// ══════════════════════════════════════════
+let currentGrade = 3;
+let gameWords = [];
+let categories = [];
+let score = 0;
+let correctCount = 0;
+let startTime = 0;
+let hintsLeft = 3;
+let placedWords = {}; // cardId -> catName
+let roundPool = [];
+let currentRound = 0;
+let totalRounds = 0;
+let dragCard = null;
+let audioCache = {};
+
+const CAT_COLORS = ['cat-0','cat-1','cat-2','cat-3','cat-4'];
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goHome() { showScreen('start-screen'); }
+
+function startGame(grade) {
+  currentGrade = grade;
+  // Filter words for this grade and below (cumulative)
+  const filtered = WORDS.filter(w => w.grade <= grade);
+  // Remove duplicate eng
+  const seen = new Set();
+  const uniq = filtered.filter(w => { if(seen.has(w.eng)) return false; seen.add(w.eng); return true; });
+
+  // Get unique categories
+  const catMap = {};
+  uniq.forEach(w => {
+    if(!catMap[w.cat]) catMap[w.cat] = {cat:w.cat, catKo:w.catKo, words:[]};
+    catMap[w.cat].words.push(w);
+  });
+  categories = Object.values(catMap).filter(c => c.words.length >= 3);
+  gameWords = uniq;
+
+  // Setup rounds: pick 4-5 categories per round
+  const allCats = categories.map(c=>c.cat);
+  shuffle(allCats);
+  // Build round pools of 4 categories
+  const CATS_PER_ROUND = grade <= 3 ? 3 : grade <= 4 ? 4 : 5;
+  const WORDS_PER_CAT = grade <= 3 ? 3 : grade <= 4 ? 4 : 5;
+
+  roundPool = [];
+  for(let i=0; i<allCats.length; i+=CATS_PER_ROUND) {
+    const chunk = allCats.slice(i, i+CATS_PER_ROUND);
+    if(chunk.length < 2) break;
+    roundPool.push(chunk);
+  }
+  currentRound = 0;
+  score = 0;
+  correctCount = 0;
+  startTime = Date.now();
+
+  loadRound(WORDS_PER_CAT);
+  showScreen('game-screen');
+}
+
+function loadRound(wordsPerCat) {
+  if(currentRound >= roundPool.length) {
+    showResult();
+    return;
+  }
+  const roundCats = roundPool[currentRound];
+  hintsLeft = Math.max(1, 5 - currentGrade);
+  document.getElementById('hint-btn').textContent = `💡 힌트 (${hintsLeft})`;
+
+  // Pick words for this round
+  const roundWords = [];
+  const roundCatData = [];
+  roundCats.forEach(catName => {
+    const catData = categories.find(c=>c.cat===catName);
+    if(!catData) return;
+    const ws = [...catData.words];
+    shuffle(ws);
+    const picked = ws.slice(0, wordsPerCat);
+    roundWords.push(...picked);
+    roundCatData.push({cat:catName, catKo:catData.catKo, target:picked.map(w=>w.eng)});
+  });
+  shuffle(roundWords);
+
+  // Update header
+  document.getElementById('header-level').textContent = `GRADE ${currentGrade} · ROUND ${currentRound+1}/${roundPool.length}`;
+  document.getElementById('header-cat-eng').textContent = roundCats.join(' / ');
+  document.getElementById('header-cat-ko').textContent = roundCatData.map(c=>c.catKo).join(' · ');
+  document.getElementById('score-display').textContent = score;
+
+  // Build categories UI
+  const area = document.getElementById('categories-area');
+  area.innerHTML = '';
+  roundCatData.forEach((cd, i) => {
+    const slot = document.createElement('div');
+    slot.className = `category-slot ${CAT_COLORS[i % CAT_COLORS.length]}`;
+    slot.dataset.cat = cd.cat;
+    slot.innerHTML = `
+      <div class="category-header">
+        <div>
+          <div class="cat-eng">${cd.cat}</div>
+          <div class="cat-kor">${cd.catKo}</div>
+        </div>
+        <div class="cat-count" id="count-${sanitize(cd.cat)}">0/${cd.target.length}</div>
+      </div>
+      <div class="category-cards" id="cards-${sanitize(cd.cat)}"
+        data-cat="${cd.cat}"
+        ondragover="onDragOver(event)"
+        ondragleave="onDragLeave(event)"
+        ondrop="onDrop(event)">
+      </div>`;
+    area.appendChild(slot);
+  });
+
+  // Build word pool
+  const pool = document.getElementById('word-pool');
+  pool.innerHTML = '';
+  roundWords.forEach(w => {
+    pool.appendChild(makeCard(w, 'pool'));
+  });
+
+  // Store round state
+  window._roundCatData = roundCatData;
+  window._roundWords = roundWords;
+  window._placed = {}; // eng -> cat
+
+  updateProgress();
+}
+
+function sanitize(s) { return s.replace(/[^a-zA-Z]/g,'_'); }
+
+function makeCard(word, parentType) {
+  const card = document.createElement('div');
+  card.className = 'word-card';
+  card.draggable = true;
+  card.dataset.eng = word.eng;
+  card.dataset.cat = word.cat;
+  card.dataset.url = word.url;
+  card.id = 'card-' + word.eng;
+  card.innerHTML = `<div class="card-eng">${word.eng}</div><div class="card-kor">${word.kor}</div>`;
+
+  // Drag events
+  card.addEventListener('dragstart', onDragStart);
+  card.addEventListener('dragend', onDragEnd);
+
+  // Touch events
+  card.addEventListener('touchstart', onTouchStart, {passive:false});
+  card.addEventListener('touchmove', onTouchMove, {passive:false});
+  card.addEventListener('touchend', onTouchEnd);
+
+  return card;
+}
+
+// ── DRAG & DROP (Desktop) ──
+function onDragStart(e) {
+  dragCard = e.currentTarget;
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.setData('text/plain', e.currentTarget.dataset.eng);
+}
+function onDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  dragCard = null;
+}
+function onDragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('drop-over');
+}
+function onDragLeave(e) {
+  e.currentTarget.classList.remove('drop-over');
+}
+function onDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drop-over');
+  const cat = e.currentTarget.dataset.cat;
+  if(dragCard) moveCard(dragCard, cat);
+}
+
+// ── TOUCH DRAG ──
+let touchCard = null, ghost = null, offsetX=0, offsetY=0;
+function onTouchStart(e) {
+  touchCard = e.currentTarget;
+  const touch = e.touches[0];
+  const rect = touchCard.getBoundingClientRect();
+  offsetX = touch.clientX - rect.left;
+  offsetY = touch.clientY - rect.top;
+
+  ghost = touchCard.cloneNode(true);
+  ghost.style.cssText = `position:fixed;z-index:9000;pointer-events:none;opacity:0.8;
+    width:${rect.width}px;height:${rect.height}px;
+    left:${rect.left}px;top:${rect.top}px;`;
+  document.body.appendChild(ghost);
+  e.preventDefault();
+}
+function onTouchMove(e) {
+  if(!ghost) return;
+  const touch = e.touches[0];
+  ghost.style.left = (touch.clientX - offsetX) + 'px';
+  ghost.style.top = (touch.clientY - offsetY) + 'px';
+  e.preventDefault();
+}
+function onTouchEnd(e) {
+  if(!ghost || !touchCard) return;
+  const touch = e.changedTouches[0];
+  ghost.remove(); ghost = null;
+  const el = document.elementFromPoint(touch.clientX, touch.clientY);
+  if(!el) { touchCard = null; return; }
+  const target = el.closest('.category-cards');
+  if(target) {
+    moveCard(touchCard, target.dataset.cat);
+  }
+  touchCard = null;
+}
+
+function moveCard(card, targetCat) {
+  const eng = card.dataset.eng;
+  const correctCat = card.dataset.cat;
+
+  // Remove from previous slot
+  const prevParent = card.parentElement;
+  const isCorrectNow = targetCat === correctCat;
+
+  const targetEl = document.querySelector(`.category-cards[data-cat="${CSS.escape(targetCat)}"]`);
+  if(!targetEl) return;
+
+  targetEl.appendChild(card);
+  window._placed[eng] = targetCat;
+
+  if(isCorrectNow) {
+    card.classList.add('placed-correct');
+    card.classList.remove('placed-wrong');
+    playAudio(card.dataset.url);
+    score += 10;
+    document.getElementById('score-display').textContent = score;
+    checkCategoryComplete(targetCat);
+  } else {
+    card.classList.remove('placed-correct');
+    card.classList.add('placed-wrong');
+    setTimeout(()=>card.classList.remove('placed-wrong'),500);
+  }
+  updateProgress();
+}
+
+function checkCategoryComplete(catName) {
+  const cd = window._roundCatData.find(c=>c.cat===catName);
+  if(!cd) return;
+  const targetEl = document.querySelector(`.category-cards[data-cat="${CSS.escape(catName)}"]`);
+  if(!targetEl) return;
+  const placedInCat = [...targetEl.querySelectorAll('.word-card')];
+  const correctPlaced = placedInCat.filter(c=>c.dataset.cat===catName).length;
+  document.getElementById(`count-${sanitize(catName)}`).textContent = `${correctPlaced}/${cd.target.length}`;
+
+  if(correctPlaced >= cd.target.length && placedInCat.length === cd.target.length) {
+    const slot = targetEl.closest('.category-slot');
+    slot.classList.add('completed');
+    const countEl = document.getElementById(`count-${sanitize(catName)}`);
+    countEl.innerHTML = '<span class="complete-badge">✓</span>';
+    score += 20;
+    document.getElementById('score-display').textContent = score;
+    checkRoundComplete();
+  }
+}
+
+function checkRoundComplete() {
+  const allDone = window._roundCatData.every(cd => {
+    const targetEl = document.querySelector(`.category-cards[data-cat="${CSS.escape(cd.cat)}"]`);
+    if(!targetEl) return false;
+    const placedInCat = [...targetEl.querySelectorAll('.word-card')];
+    return placedInCat.filter(c=>c.dataset.cat===cd.cat).length >= cd.target.length;
+  });
+  if(allDone) {
+    setTimeout(()=>{
+      currentRound++;
+      correctCount += window._roundWords.length;
+      const wpc = Math.min(3 + Math.floor(currentRound/2), 6);
+      loadRound(wpc);
+    }, 1200);
+  }
+}
+
+function checkAnswers() {
+  window._roundCatData.forEach(cd => {
+    const targetEl = document.querySelector(`.category-cards[data-cat="${CSS.escape(cd.cat)}"]`);
+    if(!targetEl) return;
+    [...targetEl.querySelectorAll('.word-card')].forEach(card => {
+      if(card.dataset.cat === cd.cat) {
+        card.classList.add('placed-correct');
+        playAudio(card.dataset.url);
+      } else {
+        card.classList.remove('placed-correct');
+        card.classList.add('placed-wrong');
+        setTimeout(()=>card.classList.remove('placed-wrong'),500);
+      }
+    });
+    const placed = [...targetEl.querySelectorAll('.word-card')];
+    const correct = placed.filter(c=>c.dataset.cat===cd.cat).length;
+    document.getElementById(`count-${sanitize(cd.cat)}`).textContent = `${correct}/${cd.target.length}`;
+  });
+}
+
+function useHint() {
+  if(hintsLeft <= 0) return;
+  hintsLeft--;
+  document.getElementById('hint-btn').textContent = `💡 힌트 (${hintsLeft})`;
+
+  // Find a wrong or unplaced card and highlight it + its correct category
+  const pool = document.getElementById('word-pool');
+  const poolCards = [...pool.querySelectorAll('.word-card')];
+  if(poolCards.length > 0) {
+    const card = poolCards[Math.floor(Math.random()*poolCards.length)];
+    card.classList.add('hint-glow');
+    // Find correct category slot
+    const correctCat = card.dataset.cat;
+    const catSlot = document.querySelector(`.category-slot[data-cat="${CSS.escape(correctCat)}"]`);
+    if(catSlot) catSlot.style.outline = '2px solid var(--gold)';
+    setTimeout(()=>{
+      card.classList.remove('hint-glow');
+      if(catSlot) catSlot.style.outline='';
+    }, 2000);
+  }
+}
+
+function shufflePool() {
+  const pool = document.getElementById('word-pool');
+  const cards = [...pool.children];
+  shuffle(cards);
+  cards.forEach(c=>pool.appendChild(c));
+}
+
+function updateProgress() {
+  const total = roundPool.length;
+  const pct = (currentRound / total) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function showResult() {
+  const elapsed = Math.round((Date.now() - startTime) / 1000);
+  document.getElementById('res-score').textContent = score;
+  document.getElementById('res-correct').textContent = correctCount;
+  document.getElementById('res-time').textContent = elapsed + 's';
+
+  const titles = ['Amazing!','Excellent!','Well Done!','Good Job!'];
+  const emojis = ['🏆','🌟','🎉','👏'];
+  const idx = Math.min(Math.floor(score/200), 3);
+  document.getElementById('result-title').textContent = titles[idx];
+  document.getElementById('result-emoji').textContent = emojis[idx];
+
+  const nextBtn = document.getElementById('next-level-btn');
+  if(currentGrade < 6) {
+    nextBtn.textContent = `${currentGrade+1}학년으로 →`;
+    nextBtn.style.display = '';
+  } else {
+    nextBtn.style.display = 'none';
+  }
+  showScreen('result-screen');
+}
+
+function nextLevel() {
+  if(currentGrade < 6) startGame(currentGrade + 1);
+  else goHome();
+}
+
+// ── AUDIO ──
+function playAudio(url) {
+  if(!url) return;
+  try {
+    if(!audioCache[url]) audioCache[url] = new Audio(url);
+    audioCache[url].currentTime = 0;
+    audioCache[url].play().catch(()=>{});
+    flashAudio();
+  } catch(e){}
+}
+
+function flashAudio() {
+  const el = document.getElementById('audio-flash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 600);
+}
+
+// ── UTILITY ──
+function shuffle(arr) {
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+</script>
+</body>
+</html>
